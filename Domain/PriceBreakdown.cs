@@ -4,7 +4,7 @@ using System.Text;
 
 namespace SolidWorkshop.Domain
 {
-    internal class PriceBreakdown
+    public class PriceBreakdown
     {
         public decimal Subtotal { get; init; }
         public decimal DiscountAmount {  get; init; }   

@@ -1,4 +1,5 @@
-﻿using System;
+﻿using SolidWorkshop.Domain;
+using System;
 using System.Collections.Generic;
 using System.Text;
 
@@ -11,9 +12,36 @@ public interface IOrderValidator
 }
 public interface IPriceCalculator
 {
-    decimal CalculateSubtotla(IEnumerable<OrderItem> items);
+    decimal CalculateSubtotal(IEnumerable<OrderItem> items);
 }
 public interface IDiscountCalculator
 {
     bool TryApply(decimal subtotal, string code, out decimal discountAmount);
 }
+public interface ITaxCalculator
+{
+    decimal CalculateTax(decimal taxableAmount);
+}
+public interface IPaymentSelector
+{
+    /// Returns null when the method is not supported.
+    IPaymentGateway Resolve(string paymentMethod);
+}
+
+public interface IReceiptFormatter
+{
+    string Format(Guid orderId, PriceBreakdown breakdown);
+}
+
+public interface INotifier
+{
+    void Send(OrderRequest request, string receipt);
+}
+
+public interface IAppLogger
+{
+    void Info(string message);
+}
+
+
+
