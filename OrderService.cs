@@ -1,0 +1,129 @@
+namespace SolidWorkshop;
+
+/// <summary>
+/// This class works. It also does eight different jobs, and every new
+/// requirement means editing it again. That is the whole problem.
+/// </summary>
+public class OrderService
+{
+    private const decimal TaxRate = 0.13m;
+
+    private readonly List<string> _auditTrail = new();
+
+    public OrderResult PlaceOrder(OrderRequest request)
+    {
+        // ---- job 1: validation -------------------------------------------
+        if (request?.Items == null || request.Items.Count == 0)
+            return Fail("Order must contain at least one item.");
+
+        foreach (var item in request.Items)
+        {
+            if (string.IsNullOrWhiteSpace(item.Sku))
+                return Fail("Every item needs a SKU.");
+            if (item.Quantity <= 0)
+                return Fail($"Quantity for {item.Sku} must be greater than zero.");
+            if (item.UnitPrice <= 0)
+                return Fail($"Unit price for {item.Sku} must be greater than zero.");
+        }
+
+        // ---- job 2: pricing ----------------------------------------------
+        decimal subtotal = 0m;
+        foreach (var item in request.Items)
+            subtotal += item.Quantity * item.UnitPrice;
+
+        // ---- job 3: discounts --------------------------------------------
+        // SMELL (OCP): every new discount code means editing this switch.
+        decimal discounted;
+        var code = request.DiscountCode?.Trim().ToUpperInvariant();
+        switch (code)
+        {
+            case null:
+            case "":
+                discounted = subtotal;
+                break;
+            case "SAVE10":
+                discounted = subtotal * 0.90m;
+                break;
+            case "VIP":
+                discounted = subtotal * 0.85m;
+                break;
+            default:
+                return Fail($"Unknown discount code '{request.DiscountCode}'.");
+        }
+
+        // ---- job 4: tax ---------------------------------------------------
+        var taxable = Round(discounted);
+        var tax = Round(taxable * TaxRate);
+        var total = taxable + tax;
+
+        // ---- job 5: payment -----------------------------------------------
+        // SMELL (OCP + DIP): another switch, and the service news up its own
+        // concrete dependencies, so nothing here can be tested in isolation.
+        bool paid;
+        var method = request.PaymentMethod?.Trim().ToUpperInvariant();
+        switch (method)
+        {
+            case "CREDITCARD":
+                paid = new CreditCardPayment().Pay(total);
+                break;
+            case "INTERAC":
+                paid = new InteracPayment().Pay(total);
+                break;
+            default:
+                return Fail($"Unsupported payment method '{request.PaymentMethod}'.");
+        }
+
+        if (!paid)
+            return Fail("Payment failed. Order cancelled.");
+
+        var orderId = Guid.NewGuid();
+
+        // ---- job 6: receipt formatting -------------------------------------
+        var receipt =
+            $"Order {orderId}{Environment.NewLine}" +
+            $"  Subtotal : {subtotal:C}{Environment.NewLine}" +
+            $"  Discount : {(subtotal - taxable):C}{Environment.NewLine}" +
+            $"  Tax      : {tax:C}{Environment.NewLine}" +
+            $"  Total    : {total:C}";
+
+        // ---- job 7: notification --------------------------------------------
+        // SMELL (OCP): SMS and push were "coming later". Later is now, and it
+        // lands right here, in the middle of the ordering logic.
+        Console.WriteLine($"[EMAIL]   to {request.CustomerEmail}");
+        Console.WriteLine(receipt);
+
+        // ---- job 8: audit logging --------------------------------------------
+        // SMELL (DIP): hardwired to the console. Good luck writing this to a file.
+        Console.WriteLine($"[LOG]     order {orderId} placed for {total:C}");
+        _auditTrail.Add($"{DateTime.UtcNow:O} order {orderId} {total}");
+
+        return new OrderResult
+        {
+            Success = true,
+            OrderId = orderId,
+            TotalAmount = total,
+            Message = "Order placed successfully."
+        };
+    }
+
+    /// <summary>
+    /// SMELL (LSP): this compiles, ships, and then throws in production
+    /// the first time a support agent refunds an Interac order.
+    /// </summary>
+    public RefundResult Refund(Guid orderId, decimal amount, string paymentMethod)
+    {
+        IPaymentGateway gateway = paymentMethod?.Trim().ToUpperInvariant() == "INTERAC"
+            ? new InteracPayment()
+            : new CreditCardPayment();
+
+        gateway.Refund(amount);
+
+        return new RefundResult { Success = true, Message = $"Refunded {amount:C} for order {orderId}." };
+    }
+
+    private static decimal Round(decimal value)
+        => Math.Round(value, 2, MidpointRounding.AwayFromZero);
+
+    private static OrderResult Fail(string message)
+        => new() { Success = false, Message = message };
+}

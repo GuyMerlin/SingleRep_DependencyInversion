@@ -1,0 +1,19 @@
+
+# Visual Studio temporary files
+.vs/
+*.vsidx
+*.suo
+*.user
+
+# Build directories
+bin/
+obj/
+Debug/
+Release/
+
+# NuGet packages
+packages/
+
+# Operating system files
+Thumbs.db
+.DS_Store
