@@ -10,21 +10,29 @@ public class OrderService
 
     private readonly List<string> _auditTrail = new();
 
+    private readonly IOrderValidator _validator;
+
+    public OrderService(IOrderValidator validator)
+    {
+        _validator = validator;
+    }
     public OrderResult PlaceOrder(OrderRequest request)
     {
         // ---- job 1: validation -------------------------------------------
-        if (request?.Items == null || request.Items.Count == 0)
-            return Fail("Order must contain at least one item.");
+        //if (request?.Items == null || request.Items.Count == 0)
+        //    return Fail("Order must contain at least one item.");
 
-        foreach (var item in request.Items)
-        {
-            if (string.IsNullOrWhiteSpace(item.Sku))
-                return Fail("Every item needs a SKU.");
-            if (item.Quantity <= 0)
-                return Fail($"Quantity for {item.Sku} must be greater than zero.");
-            if (item.UnitPrice <= 0)
-                return Fail($"Unit price for {item.Sku} must be greater than zero.");
-        }
+        //foreach (var item in request.Items)
+        //{
+        //    if (string.IsNullOrWhiteSpace(item.Sku))
+        //        return Fail("Every item needs a SKU.");
+        //    if (item.Quantity <= 0)
+        //        return Fail($"Quantity for {item.Sku} must be greater than zero.");
+        //    if (item.UnitPrice <= 0)
+        //        return Fail($"Unit price for {item.Sku} must be greater than zero.");
+        //}
+        var validationError = _validator.Validate(request);
+        if (validationError != null) return Fail(validationError);
 
         // ---- job 2: pricing ----------------------------------------------
         decimal subtotal = 0m;

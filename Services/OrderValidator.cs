@@ -9,8 +9,21 @@ public class OrderValidator : IOrderValidator
     {
         if (request?.Items == null || request.Items.Count == 0)
             return " Order must contain at least one item.";
-        // ...the three checks inside the foreach loop, moved from OrderService...
-             return null;
+        // Check 2, 3 and 4: Validate each order item.
+        foreach (var item in request.Items)
+        {
+            if (string.IsNullOrWhiteSpace(item.Sku))
+                return "Every item needs a SKU.";
+
+            if (item.Quantity <= 0)
+                return $"Quantity for {item.Sku} must be greater than zero.";
+
+            if (item.UnitPrice <= 0)
+                return $"Unit price for {item.Sku} must be greater than zero.";
+        }
+
+        // All validation checks passed.
+                return null;
 
     }
 }

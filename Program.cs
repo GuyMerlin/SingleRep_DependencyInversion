@@ -1,6 +1,7 @@
 using SolidWorkshop;
 
-var service = new OrderService();
+var validator = new OrderValidator();
+var service = new OrderService(validator);
 
 var request = new OrderRequest
 {
