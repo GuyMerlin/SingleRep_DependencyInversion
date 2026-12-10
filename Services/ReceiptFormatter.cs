@@ -1,8 +1,8 @@
 ﻿using SolidWorkshop.Domain;
+using SolidWorkshop;
 using System;
 using System.Collections.Generic;
 using System.Text;
-
 public class ReceiptFormatter : IReceiptFormatter
 {
     public string Format(Guid orderId, PriceBreakdown b)
