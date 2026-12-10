@@ -6,8 +6,8 @@ namespace SolidWorkshop;
 /// </summary>
 public class OrderService
 {
-    private const decimal TaxRate = 0.13m;
-
+    //private const decimal TaxRate = 0.13m;
+   
     private readonly List<string> _auditTrail = new();
 
     private readonly IOrderValidator _validator;
