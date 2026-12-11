@@ -18,6 +18,11 @@ public interface IDiscountCalculator
 {
     bool TryApply(decimal subtotal, string code, out decimal discountAmount);
 }
+public interface IDiscountPolicy
+{
+    bool Handles(string code);
+    decimal CalculateDiscount(decimal subtotal);
+}
 public interface ITaxCalculator
 {
     decimal CalculateTax(decimal taxableAmount);
