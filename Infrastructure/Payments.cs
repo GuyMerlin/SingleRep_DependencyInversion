@@ -4,6 +4,7 @@ namespace SolidWorkshop;
 // all four members, even the ones it has no business supporting.
 public interface IPaymentGateway
 {
+    string Code {  get; } // Add
     bool Pay(decimal amount);
     bool Refund(decimal amount);
     string GenerateReceipt(Guid orderId, decimal amount);
@@ -12,6 +13,8 @@ public interface IPaymentGateway
 
 public class CreditCardPayment : IPaymentGateway
 {
+    public virtual string Code => "CREDITCARD"; // ← add
+
     public virtual bool Pay(decimal amount)
     {
         Console.WriteLine($"[CARD]    Charging {amount:C} to card ...... approved");
@@ -34,6 +37,8 @@ public class CreditCardPayment : IPaymentGateway
 // so it blows up at runtime the moment anyone treats it as its base type.
 public class InteracPayment : CreditCardPayment
 {
+    public override string Code => "INTERAC";   // ← add
+
     public override bool Pay(decimal amount)
     {
         Console.WriteLine($"[INTERAC] Transferring {amount:C} ...... approved");
